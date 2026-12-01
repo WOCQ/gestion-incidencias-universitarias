@@ -59,21 +59,54 @@ def get_ai_advice(title, description, category, priority):
             )
 
             prompt = (
-                "Actúa como asistente de soporte TI universitario. "
-                "Resume en una frase la incidencia y propone una acción "
-                "inicial segura y breve. No afirmes que la incidencia "
-                "ya fue solucionada. Devuelve exclusivamente JSON "
-                "con las claves summary y action.\n"
-                f"Título: {title}\n"
-                f"Descripción: {description}\n"
-                f"Categoría: {category}\n"
-                f"Prioridad: {priority}"
+                f"""
+                    CONTEXTO:
+                    Se recibió una incidencia dentro de una institución universitaria.
+                    Los datos proporcionados corresponden a un reporte realizado por un usuario.
+
+                    DATOS DE LA INCIDENCIA:
+                    Título: {title}
+                    Descripción: {description}
+                    Categoría: {category}
+                    Prioridad: {priority}
+
+                    TAREA:
+                    1. Redacta un resumen breve, claro y profesional de la incidencia.
+                    2. Propón una acción inicial concreta que ayude al personal de soporte
+                    a diagnosticar o atender el problema.
+
+                    REGLAS:
+                    - Utiliza únicamente la información proporcionada.
+                    - No inventes diagnósticos, resultados ni acciones realizadas.
+                    - No afirmes que la incidencia ya está solucionada.
+                    - La recomendación debe ser segura, práctica y pertinente.
+                    - Evita repetir innecesariamente la descripción original.
+                    - Utiliza lenguaje sencillo y profesional.
+
+                    FORMATO DE RESPUESTA:
+                    Devuelve exclusivamente un objeto JSON válido con estas claves:
+                    summary: resumen de la incidencia.
+                    action: recomendación inicial de atención.
+                    """
             )
 
             response = client.chat.completions.create(
                 model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
                 messages=[
-                    {"role": "user", "content": prompt}
+                    {
+                        "role": "system",
+                        "content": (
+                            "Eres un asistente especializado en soporte TI universitario. "
+                            "Tu objetivo es ayudar a mejorar la productividad del personal "
+                            "de soporte mediante análisis de incidencias y recomendaciones "
+                            "iniciales claras, seguras y útiles. "
+                            "Responde siguiendo estrictamente las instrucciones y el formato JSON."
+                        )
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
                 ],
                 temperature=0.2
             )
