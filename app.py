@@ -44,36 +44,60 @@ def classify_incident(text):
     priority = "Alta" if any(term in t for term in high_terms) else "Media"
     return category, priority
 
+
 def get_ai_advice(title, description, category, priority):
-    """Uses OpenAI when an API key and package are available; otherwise returns a demo fallback."""
-    key = os.getenv("OPENAI_API_KEY")
+    """Genera resumen y recomendación utilizando la API de Groq."""
+    key = os.getenv("GROQ_API_KEY")
+
     if key:
         try:
             from openai import OpenAI
-            client = OpenAI(api_key=key)
-            prompt = (
-                "Actúa como asistente de soporte TI universitario. Resume en una frase la incidencia "
-                "y propone una acción inicial segura y breve. No afirmes que la incidencia ya fue solucionada. "
-                "Devuelve JSON con las claves summary y action.\n"
-                f"Título: {title}\nDescripción: {description}\nCategoría: {category}\nPrioridad: {priority}"
+
+            client = OpenAI(
+                api_key=key,
+                base_url="https://api.groq.com/openai/v1"
             )
+
+            prompt = (
+                "Actúa como asistente de soporte TI universitario. "
+                "Resume en una frase la incidencia y propone una acción "
+                "inicial segura y breve. No afirmes que la incidencia "
+                "ya fue solucionada. Devuelve exclusivamente JSON "
+                "con las claves summary y action.\n"
+                f"Título: {title}\n"
+                f"Descripción: {description}\n"
+                f"Categoría: {category}\n"
+                f"Prioridad: {priority}"
+            )
+
             response = client.chat.completions.create(
-                model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-                messages=[{"role":"user","content":prompt}],
+                model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+                messages=[
+                    {"role": "user", "content": prompt}
+                ],
                 temperature=0.2
             )
-            raw=response.choices[0].message.content or ""
+
+            raw = response.choices[0].message.content or ""
+
             try:
-                parsed=json.loads(raw)
-                return parsed.get("summary",""), parsed.get("action","")
+                parsed = json.loads(raw)
+                return parsed.get("summary", ""), parsed.get("action", "")
             except Exception:
                 return raw[:400], "Revisar la incidencia y validar la recomendación antes de ejecutarla."
+
         except Exception as e:
-            return "Incidencia registrada; el servicio de IA no estuvo disponible.", "Revisar manualmente con el equipo de soporte."
+            print("Error en Groq:", str(e))
+            return (
+                "Incidencia registrada; el servicio de IA no estuvo disponible.",
+                "Revisar manualmente con el equipo de soporte."
+            )
+
     return (
         f"Reporte de {category.lower()} con prioridad {priority.lower()}: {title}.",
         "Verificar el equipo o servicio afectado, recopilar evidencia y derivar al responsable."
     )
+
 
 @app.route("/")
 def index():

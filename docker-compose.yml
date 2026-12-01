@@ -1,13 +1,15 @@
+
 services:
   incidencias:
     build: .
     ports:
       - "5000:5000"
+    env_file:
+      - .env
     environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
-      - DB_PATH=/data/incidencias.db
+      DB_PATH: /data/incidencias.db
     volumes:
       - datos:/data
+
 volumes:
   datos:
