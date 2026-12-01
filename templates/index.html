@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión inteligente de incidencias</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">PROTOTIPO · SOPORTE TI UNIVERSITARIO</span>
+    <h1>Gestión inteligente de incidencias</h1>
+    <p>Registro, clasificación automática y asistencia con IA para incidencias universitarias.</p>
+  </div>
+</header>
+<main class="wrap">
+{% with messages = get_flashed_messages() %}
+{% if messages %}<div class="notice">{{ messages[0] }}</div>{% endif %}
+{% endwith %}
+<section class="panel">
+<h2>Registrar incidencia</h2>
+<form action="/new" method="post">
+<label for="title">Título</label><input id="title" name="title" required maxlength="120" placeholder="Ej. PC del laboratorio no enciende">
+<label for="description">Descripción</label><textarea id="description" name="description" required rows="4" placeholder="Describe el problema, el aula o equipo afectado..."></textarea>
+<button type="submit">Registrar y analizar</button>
+</form>
+<p class="small">El prototipo asigna categoría y prioridad mediante reglas y genera una recomendación de apoyo.</p>
+</section>
+<section>
+<div class="section-head"><h2>Incidencias registradas</h2><span class="count">{{ incidents|length }} registro(s)</span></div>
+{% if incidents %}
+<div class="cards">
+{% for item in incidents %}
+<article class="incident">
+<div class="topline"><span class="tag">{{ item.category }}</span><span class="priority {{ item.priority|lower }}">{{ item.priority }}</span></div>
+<h3>#{{ item.id }} · {{ item.title }}</h3>
+<p>{{ item.description }}</p>
+<div class="meta"><span>📅 {{ item.created_at }}</span><span>Estado: <b>{{ item.status }}</b></span></div>
+<div class="ai"><b>Resumen:</b> {{ item.ai_summary }}<br><b>Acción sugerida:</b> {{ item.suggested_action }}</div>
+<form class="status-form" action="/status/{{ item.id }}" method="post">
+<label for="status-{{ item.id }}">Actualizar estado</label>
+<select id="status-{{ item.id }}" name="status">
+{% for s in ["Pendiente","En atención","Resuelto"] %}
+<option value="{{ s }}" {% if item.status==s %}selected{% endif %}>{{ s }}</option>
+{% endfor %}
+</select><button class="secondary" type="submit">Guardar</button>
+</form>
+</article>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">Aún no hay incidencias. Registra la primera para probar el prototipo.</div>
+{% endif %}
+</section>
+<footer>Prototipo académico · La recomendación de IA debe ser validada por personal de soporte.</footer>
+</main>
+</body>
+</html>
